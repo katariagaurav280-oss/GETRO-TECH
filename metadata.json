@@ -1,0 +1,6 @@
+{
+  "name": "Getro Tech",
+  "description": "Dark futuristic phone design studio, AI hardware guide, and role-based team workspace for school phone builders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

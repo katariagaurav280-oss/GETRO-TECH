@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile containing authenticated email address.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "Verified Google email address" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Non-PII team member record with RBAC role and access status.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Always getro_tech" },
+        "userId": { "type": "string", "description": "Member UID" },
+        "displayName": { "type": "string", "description": "Display name" },
+        "photoUrl": { "type": "string", "description": "Optional avatar URL" },
+        "role": { "type": "string", "enum": ["OWNER", "CO_LEADER", "MEMBER"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "REMOVED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["teamId", "userId", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "TeamConfig": {
+      "title": "TeamConfig",
+      "description": "Workspace shutdown and live voice room status.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "shutdownActive": { "type": "boolean" },
+        "shutdownReason": { "type": "string" },
+        "voiceChannelActive": { "type": "boolean" },
+        "voiceTopic": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "shutdownActive", "shutdownReason", "voiceChannelActive", "voiceTopic", "updatedBy", "updatedAt"]
+    },
+    "PhoneDesign": {
+      "title": "PhoneDesign",
+      "description": "Saved Phone Design Studio prototype with Hardware, Display, and 10 Inner-ware specs.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "name": { "type": "string" },
+        "chassisMaterial": { "type": "string" },
+        "frameEdge": { "type": "string" },
+        "colorway": { "type": "string" },
+        "glyphPattern": { "type": "string" },
+        "displayPanel": { "type": "string" },
+        "displaySize": { "type": "string" },
+        "refreshRate": { "type": "string" },
+        "bezelStyle": { "type": "string" },
+        "cutoutStyle": { "type": "string" },
+        "motherboard": { "type": "string" },
+        "ram": { "type": "string" },
+        "battery": { "type": "string" },
+        "storage": { "type": "string" },
+        "cameras": { "type": "string" },
+        "processor": { "type": "string" },
+        "cooling": { "type": "string" },
+        "speakers": { "type": "string" },
+        "sensors": { "type": "string" },
+        "connectors": { "type": "string" },
+        "estimatedWeightG": { "type": "integer" },
+        "estimatedCostUsd": { "type": "integer" },
+        "thermalScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "teamId", "userId", "authorName", "name",
+        "chassisMaterial", "frameEdge", "colorway", "glyphPattern",
+        "displayPanel", "displaySize", "refreshRate", "bezelStyle", "cutoutStyle",
+        "motherboard", "ram", "battery", "storage", "cameras", "processor",
+        "cooling", "speakers", "sensors", "connectors",
+        "estimatedWeightG", "estimatedCostUsd", "thermalScore",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Group chat message supporting text, AI-verified phone photos, files, voice notes, and tasks.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "userId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["OWNER", "CO_LEADER", "MEMBER"] },
+        "messageType": { "type": "string", "enum": ["TEXT", "PHOTO", "FILE", "VOICE", "TASK"] },
+        "text": { "type": "string" },
+        "mediaBase64": { "type": "string" },
+        "mediaLabel": { "type": "string" },
+        "mediaMime": { "type": "string" },
+        "mediaSizeKb": { "type": "integer" },
+        "voiceDurationSec": { "type": "integer" },
+        "aiVerifiedPhone": { "type": "boolean" },
+        "taskCompleted": { "type": "boolean" },
+        "taskAssignee": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "userId", "senderName", "senderRole", "messageType", "text", "createdAt", "updatedAt"]
+    },
+    "TeamUpdate": {
+      "title": "TeamUpdate",
+      "description": "Notice board announcement posted by Owner or Co-Leaders.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorRole": { "type": "string", "enum": ["OWNER", "CO_LEADER"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["OFFICIAL", "PDF_SPEC", "TASK"] },
+        "pinned": { "type": "boolean" },
+        "pdfName": { "type": "string" },
+        "pdfSizeKb": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "userId", "authorName", "authorRole", "title", "body", "category", "pinned", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily Present/Absent log per team member.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "memberUid": { "type": "string" },
+        "memberName": { "type": "string" },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT"] },
+        "markedByUid": { "type": "string" },
+        "markedByName": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "dateKey", "memberUid", "memberName", "status", "markedByUid", "markedByName", "createdAt", "updatedAt"]
+    },
+    "VoiceParticipant": {
+      "title": "VoiceParticipant",
+      "description": "Active member presence inside the live voice lounge.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "CO_LEADER", "MEMBER"] },
+        "muted": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teamId", "userId", "displayName", "role", "muted", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user email profile"
+    },
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Public team roster and RBAC roles/status"
+    },
+    "/teamConfig/{configId}": {
+      "schema": { "$ref": "#/entities/TeamConfig" },
+      "description": "Global team shutdown and voice channel settings"
+    },
+    "/designs/{designId}": {
+      "schema": { "$ref": "#/entities/PhoneDesign" },
+      "description": "Saved phone prototypes from Design Studio"
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Team group chat messages, tasks, voice notes, photos, files"
+    },
+    "/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/TeamUpdate" },
+      "description": "Notice board announcements and PDF spec posts"
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily attendance records keyed as YYYY-MM-DD_memberUid"
+    },
+    "/voiceParticipants/{participantId}": {
+      "schema": { "$ref": "#/entities/VoiceParticipant" },
+      "description": "Live voice lounge active participants"
+    }
+  }
+}

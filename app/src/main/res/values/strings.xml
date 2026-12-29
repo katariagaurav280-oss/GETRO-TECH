@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Getro Tech</string>
+    <string name="lockout_message">Owner has removed you from the app. You are no longer a member of the app.</string>
+    <string name="shutdown_message">The Owner has temporarily shut down the Getro Tech team workspace.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="entry_name_label">Your Name</string>
+    <string name="entry_name_placeholder">Enter your name</string>
+    <string name="entry_name_error">Please enter your name first.</string>
+    <string name="entry_continue_verify">Continue with Google</string>
+    <string name="entry_continue_button">Continue</string>
+    <string name="entry_owner_tab">Owner</string>
+    <string name="entry_member_tab">Member</string>
+    <string name="entry_owner_code_label">Owner Code</string>
+    <string name="entry_owner_code_placeholder">Enter Owner Code</string>
+    <string name="entry_owner_code_error">Incorrect Owner Code. Try again.</string>
+    <string name="entry_owner_code_button">Owner Code</string>
+    <string name="entry_owner_continue">Unlock Owner &amp; Continue</string>
+    <string name="entry_local_note">Members can upload up to 5 items/week and mark their own attendance.</string>
+    <string name="entry_owner_note">Enter the Owner Code to unlock full team, file, role, and shutdown controls.</string>
+    <string name="entry_verification_note">Your name appears across Studio, Chat, and Roll. One-tap Google verification keeps team sync and Owner permissions secure.</string>
+    <string name="sign_out">Sign out</string>
+    <string name="tab_studio">Studio</string>
+    <string name="tab_chat">Chat</string>
+    <string name="tab_ai">Getro AI</string>
+    <string name="tab_updates">Updates</string>
+    <string name="tab_attendance">Roll</string>
+    <string name="tab_team">Team</string>
+</resources>

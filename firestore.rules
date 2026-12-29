@@ -1,0 +1,442 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidTeam(data) {
+      return data.teamId is string && data.teamId == 'getro_tech';
+    }
+
+    // Bootstrapped supreme Owner verified by Google Auth email claim
+    function isOwner() {
+      return isSignedIn() &&
+             request.auth.token.email == 'katariagaurav280@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function memberPath(uid) {
+      return /databases/$(database)/documents/members/$(uid);
+    }
+
+    function isActiveMember() {
+      return isOwner() || (
+        isSignedIn() &&
+        exists(memberPath(request.auth.uid)) &&
+        get(memberPath(request.auth.uid)).data.status == 'ACTIVE'
+      );
+    }
+
+    function isLeader() {
+      return isOwner() || (
+        isActiveMember() &&
+        get(memberPath(request.auth.uid)).data.role in ['OWNER', 'CO_LEADER']
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMember(data) {
+      return isValidTeam(data) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidOptionalString(data, 'photoUrl', 500) &&
+             data.role in ['OWNER', 'CO_LEADER', 'MEMBER'] &&
+             data.status in ['ACTIVE', 'REMOVED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeamConfig(data) {
+      return isValidTeam(data) &&
+             data.shutdownActive is bool &&
+             data.shutdownReason is string && data.shutdownReason.size() <= 300 &&
+             data.voiceChannelActive is bool &&
+             data.voiceTopic is string && data.voiceTopic.size() <= 120 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDesign(data) {
+      return isValidTeam(data) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.chassisMaterial is string && data.chassisMaterial.size() <= 80 &&
+             data.frameEdge is string && data.frameEdge.size() <= 80 &&
+             data.colorway is string && data.colorway.size() <= 80 &&
+             data.glyphPattern is string && data.glyphPattern.size() <= 80 &&
+             data.displayPanel is string && data.displayPanel.size() <= 80 &&
+             data.displaySize is string && data.displaySize.size() <= 80 &&
+             data.refreshRate is string && data.refreshRate.size() <= 80 &&
+             data.bezelStyle is string && data.bezelStyle.size() <= 80 &&
+             data.cutoutStyle is string && data.cutoutStyle.size() <= 80 &&
+             data.motherboard is string && data.motherboard.size() <= 80 &&
+             data.ram is string && data.ram.size() <= 80 &&
+             data.battery is string && data.battery.size() <= 80 &&
+             data.storage is string && data.storage.size() <= 80 &&
+             data.cameras is string && data.cameras.size() <= 80 &&
+             data.processor is string && data.processor.size() <= 80 &&
+             data.cooling is string && data.cooling.size() <= 80 &&
+             data.speakers is string && data.speakers.size() <= 80 &&
+             data.sensors is string && data.sensors.size() <= 80 &&
+             data.connectors is string && data.connectors.size() <= 80 &&
+             data.estimatedWeightG is int && data.estimatedWeightG >= 100 && data.estimatedWeightG <= 450 &&
+             data.estimatedCostUsd is int && data.estimatedCostUsd >= 100 && data.estimatedCostUsd <= 4000 &&
+             data.thermalScore is int && data.thermalScore >= 0 && data.thermalScore <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data) {
+      return isValidTeam(data) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.senderRole in ['OWNER', 'CO_LEADER', 'MEMBER'] &&
+             data.messageType in ['TEXT', 'PHOTO', 'FILE', 'VOICE', 'TASK'] &&
+             data.text is string && data.text.size() <= 2000 &&
+             isValidOptionalString(data, 'mediaBase64', 300000) &&
+             isValidOptionalString(data, 'mediaLabel', 160) &&
+             isValidOptionalString(data, 'mediaMime', 80) &&
+             isValidOptionalInt(data, 'mediaSizeKb', 0, 500000) &&
+             isValidOptionalInt(data, 'voiceDurationSec', 0, 300) &&
+             isValidOptionalBool(data, 'aiVerifiedPhone') &&
+             isValidOptionalBool(data, 'taskCompleted') &&
+             isValidOptionalString(data, 'taskAssignee', 80) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUpdate(data) {
+      return isValidTeam(data) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.authorRole in ['OWNER', 'CO_LEADER'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 3000 &&
+             data.category in ['OFFICIAL', 'PDF_SPEC', 'TASK'] &&
+             data.pinned is bool &&
+             isValidOptionalString(data, 'pdfName', 160) &&
+             isValidOptionalInt(data, 'pdfSizeKb', 0, 500000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data) {
+      return isValidTeam(data) &&
+             data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.memberUid is string && data.memberUid.size() >= 1 && data.memberUid.size() <= 128 &&
+             data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 80 &&
+             data.status in ['PRESENT', 'ABSENT'] &&
+             data.markedByUid is string && data.markedByUid.size() >= 1 && data.markedByUid.size() <= 128 &&
+             data.markedByName is string && data.markedByName.size() >= 1 && data.markedByName.size() <= 80 &&
+             isValidOptionalString(data, 'note', 200) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVoiceParticipant(data) {
+      return isValidTeam(data) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.role in ['OWNER', 'CO_LEADER', 'MEMBER'] &&
+             data.muted is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- 1. PRIVATE USER PROFILES (PII Isolated) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isValidId(userId) && isSignedIn() &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isValidId(userId) && isSignedIn() &&
+                       isValidUserProfile(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- 2. TEAM MEMBERS (Non-PII Roster & RBAC) ---
+    match /members/{memberId} {
+      allow get: if isValidId(memberId) && isSignedIn();
+      allow list: if isSignedIn() && existing().teamId == 'getro_tech';
+
+      allow create: if isValidId(memberId) && isSignedIn() &&
+                       incoming().keys().hasAll(['teamId', 'userId', 'displayName', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['teamId', 'userId', 'displayName', 'photoUrl', 'role', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidMember(incoming()) &&
+                       (
+                         (isOwner() && (memberId != request.auth.uid || incoming().role == 'OWNER')) ||
+                         (request.auth.uid == memberId && incoming().userId == request.auth.uid && incoming().role == 'MEMBER' && incoming().status == 'ACTIVE')
+                       );
+
+      allow update: if isValidId(memberId) && isSignedIn() &&
+                       isValidMember(incoming()) &&
+                       incoming().teamId == existing().teamId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Owner supreme control (Owner can never be demoted/removed from self)
+                         (isOwner() &&
+                          (memberId != request.auth.uid || (incoming().role == 'OWNER' && incoming().status == 'ACTIVE')) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'role', 'status', 'updatedAt'])) ||
+                         // Co-Leader can only change status of plain MEMBER (never Owner or Co-Leader)
+                         (isLeader() && !isOwner() &&
+                          existing().role == 'MEMBER' &&
+                          incoming().role == 'MEMBER' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         // Self profile refresh (cannot change role or status!)
+                         (request.auth.uid == memberId &&
+                          existing().status == 'ACTIVE' &&
+                          incoming().role == existing().role &&
+                          incoming().status == existing().status &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(memberId) && isOwner() && memberId != request.auth.uid;
+    }
+
+    // --- 3. TEAM CONFIG (Global Shutdown & Voice Channel State) ---
+    match /teamConfig/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if false;
+
+      allow create: if isValidId(configId) && configId == 'settings' && isOwner() &&
+                       incoming().keys().hasAll(['teamId', 'shutdownActive', 'shutdownReason', 'voiceChannelActive', 'voiceTopic', 'updatedBy', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['teamId', 'shutdownActive', 'shutdownReason', 'voiceChannelActive', 'voiceTopic', 'updatedBy', 'updatedAt']) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       isValidTeamConfig(incoming());
+
+      allow update: if isValidId(configId) && configId == 'settings' &&
+                       isValidTeamConfig(incoming()) &&
+                       incoming().teamId == existing().teamId &&
+                       incoming().updatedBy == request.auth.uid &&
+                       (
+                         (isOwner() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['shutdownActive', 'shutdownReason', 'voiceChannelActive', 'voiceTopic', 'updatedBy', 'updatedAt'])) ||
+                         (isLeader() &&
+                          incoming().shutdownActive == existing().shutdownActive &&
+                          incoming().shutdownReason == existing().shutdownReason &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['voiceChannelActive', 'voiceTopic', 'updatedBy', 'updatedAt']))
+                       );
+
+      allow delete: if false;
+    }
+
+    // --- 4. PHONE DESIGN STUDIO SAVED BUILDS ---
+    match /designs/{designId} {
+      allow get: if isValidId(designId) && isActiveMember();
+      allow list: if isSignedIn() && existing().teamId == 'getro_tech';
+
+      allow create: if isValidId(designId) && isActiveMember() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'teamId', 'userId', 'authorName', 'name',
+                         'chassisMaterial', 'frameEdge', 'colorway', 'glyphPattern',
+                         'displayPanel', 'displaySize', 'refreshRate', 'bezelStyle', 'cutoutStyle',
+                         'motherboard', 'ram', 'battery', 'storage', 'cameras', 'processor',
+                         'cooling', 'speakers', 'sensors', 'connectors',
+                         'estimatedWeightG', 'estimatedCostUsd', 'thermalScore',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'teamId', 'userId', 'authorName', 'name',
+                         'chassisMaterial', 'frameEdge', 'colorway', 'glyphPattern',
+                         'displayPanel', 'displaySize', 'refreshRate', 'bezelStyle', 'cutoutStyle',
+                         'motherboard', 'ram', 'battery', 'storage', 'cameras', 'processor',
+                         'cooling', 'speakers', 'sensors', 'connectors',
+                         'estimatedWeightG', 'estimatedCostUsd', 'thermalScore',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDesign(incoming());
+
+      allow update: if isValidId(designId) && isActiveMember() &&
+                       isValidDesign(incoming()) &&
+                       incoming().teamId == existing().teamId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isLeader() || existing().userId == request.auth.uid) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'chassisMaterial', 'frameEdge', 'colorway', 'glyphPattern',
+                         'displayPanel', 'displaySize', 'refreshRate', 'bezelStyle', 'cutoutStyle',
+                         'motherboard', 'ram', 'battery', 'storage', 'cameras', 'processor',
+                         'cooling', 'speakers', 'sensors', 'connectors',
+                         'estimatedWeightG', 'estimatedCostUsd', 'thermalScore', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(designId) && (isLeader() || (isActiveMember() && existing().userId == request.auth.uid));
+    }
+
+    // --- 5. TEAM CHAT, VOICE NOTES, FILES & TASKS ---
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isActiveMember();
+      allow list: if isSignedIn() && existing().teamId == 'getro_tech';
+
+      allow create: if isValidId(messageId) && isActiveMember() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['teamId', 'userId', 'senderName', 'senderRole', 'messageType', 'text', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'teamId', 'userId', 'senderName', 'senderRole', 'messageType', 'text',
+                         'mediaBase64', 'mediaLabel', 'mediaMime', 'mediaSizeKb',
+                         'voiceDurationSec', 'aiVerifiedPhone', 'taskCompleted', 'taskAssignee',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMessage(incoming()) &&
+                       // Enforce role-based senderRole accuracy
+                       (
+                         (isOwner() && incoming().senderRole == 'OWNER') ||
+                         (isLeader() && !isOwner() && incoming().senderRole == 'CO_LEADER') ||
+                         (!isLeader() && incoming().senderRole == 'MEMBER')
+                       ) &&
+                       // Enforce message-type RBAC & AI phone-photo gate for Members
+                       (
+                         isOwner() ||
+                         (isLeader() && incoming().messageType in ['TEXT', 'PHOTO', 'FILE', 'VOICE', 'TASK']) ||
+                         (!isLeader() && incoming().messageType in ['TEXT', 'VOICE']) ||
+                         (!isLeader() && incoming().messageType == 'PHOTO' && ('aiVerifiedPhone' in incoming()) && incoming().aiVerifiedPhone == true)
+                       );
+
+      allow update: if isValidId(messageId) && isActiveMember() &&
+                       isValidMessage(incoming()) &&
+                       incoming().teamId == existing().teamId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'taskCompleted', 'taskAssignee', 'updatedAt'])) ||
+                         (existing().messageType == 'TASK' && incoming().diff(existing()).affectedKeys().hasOnly(['taskCompleted', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(messageId) && (isOwner() || (isLeader() && existing().senderRole != 'OWNER') || (isActiveMember() && existing().userId == request.auth.uid));
+    }
+
+    // --- 6. UPDATES / NOTICE BOARD ---
+    match /updates/{updateId} {
+      allow get: if isValidId(updateId) && isActiveMember();
+      allow list: if isSignedIn() && existing().teamId == 'getro_tech';
+
+      allow create: if isValidId(updateId) && isLeader() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['teamId', 'userId', 'authorName', 'authorRole', 'title', 'body', 'category', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['teamId', 'userId', 'authorName', 'authorRole', 'title', 'body', 'category', 'pinned', 'pdfName', 'pdfSizeKb', 'createdAt', 'updatedAt']) &&
+                       isValidUpdate(incoming()) &&
+                       (
+                         (isOwner() && incoming().authorRole == 'OWNER') ||
+                         (isLeader() && !isOwner() && incoming().authorRole == 'CO_LEADER' && incoming().pinned == false && incoming().category in ['TASK', 'PDF_SPEC'])
+                       );
+
+      allow update: if isValidId(updateId) && isLeader() &&
+                       isValidUpdate(incoming()) &&
+                       incoming().teamId == existing().teamId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'pinned', 'pdfName', 'pdfSizeKb', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid && incoming().pinned == existing().pinned && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'pdfName', 'pdfSizeKb', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(updateId) && (isOwner() || (isLeader() && existing().userId == request.auth.uid));
+    }
+
+    // --- 7. DAILY ATTENDANCE TRACKER ---
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && isActiveMember();
+      allow list: if isSignedIn() && existing().teamId == 'getro_tech';
+
+      allow create: if isValidId(recordId) && isLeader() &&
+                       incoming().markedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['teamId', 'dateKey', 'memberUid', 'memberName', 'status', 'markedByUid', 'markedByName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['teamId', 'dateKey', 'memberUid', 'memberName', 'status', 'markedByUid', 'markedByName', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidAttendance(incoming());
+
+      allow update: if isValidId(recordId) && isLeader() &&
+                       isValidAttendance(incoming()) &&
+                       incoming().teamId == existing().teamId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().memberUid == existing().memberUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().markedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'memberName', 'markedByUid', 'markedByName', 'note', 'updatedAt']);
+
+      allow delete: if isValidId(recordId) && isOwner();
+    }
+
+    // --- 8. LIVE VOICE LOUNGE PARTICIPANTS ---
+    match /voiceParticipants/{participantId} {
+      allow get: if isValidId(participantId) && isActiveMember();
+      allow list: if isSignedIn() && existing().teamId == 'getro_tech';
+
+      allow create: if isValidId(participantId) && isActiveMember() &&
+                       participantId == request.auth.uid &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['teamId', 'userId', 'displayName', 'role', 'muted', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['teamId', 'userId', 'displayName', 'role', 'muted', 'updatedAt']) &&
+                       isValidVoiceParticipant(incoming()) &&
+                       (
+                         (isOwner() && incoming().role == 'OWNER') ||
+                         (isLeader() && !isOwner() && incoming().role == 'CO_LEADER') ||
+                         (!isLeader() && incoming().role == 'MEMBER')
+                       );
+
+      allow update: if isValidId(participantId) && isActiveMember() &&
+                       participantId == request.auth.uid &&
+                       isValidVoiceParticipant(incoming()) &&
+                       incoming().teamId == existing().teamId &&
+                       incoming().userId == existing().userId &&
+                       incoming().role == existing().role &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'muted', 'updatedAt']);
+
+      allow delete: if isValidId(participantId) && (participantId == request.auth.uid || isOwner());
+    }
+  }
+}
