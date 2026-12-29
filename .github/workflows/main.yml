@@ -1,4 +1,5 @@
-Name: Build Android APK
+
+name: Build Android APK
 on: push
 jobs:
 build:
@@ -12,3 +13,6 @@ java-version: '17'
 distribution: 'temurin'
 - name: Build with Gradle
 run: ./gradlew assembleDebug
+
+
+
